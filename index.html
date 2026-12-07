@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buchclub Teleprompter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0B10">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<meta name="claude:search" content="A dark teleprompter for a school book talk on Harry Potter und der Stein der Weisen. It listens through dictation, highlights the paragraph being spoken and scrolls the text smoothly, with a total timer and a timer per part. Buttons move a paragraph back or forward when speech is not available.">
+<style>
+/*
+VOICE: quiet stage tool, nothing but the words
+IDEA: a real teleprompter glass: one bright paragraph, the rest dimmed
+PICTURE: the script itself, gliding upward, edge to edge
+COLOUR and TYPE: Void night palette, violet cue, amber for reading aloud, Inter
+LAYOUT: fullscreen landscape, no bars; two faint timers in the corner, tap a paragraph to jump
+*/
+:root{color-scheme:dark;--bg:#0B0B10;--text:#E8E8F0;--muted:#8A8A9A;--accent:#8B7CFF;--warn:#F0B44C;--bad:#F06A6A}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:var(--bg)}
+body{color:var(--text);font:16px/1.5 Inter,"Segoe UI",Roboto,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#scroll{position:fixed;inset:0;overflow:hidden}
+#text{padding:30vh max(4vw,16px) 75vh;max-width:1400px;margin:0 auto}
+h2{font-size:13px;color:var(--accent);margin:22px 0 6px;font-weight:600;opacity:.8}
+h2 span{color:var(--muted);font-weight:400;margin-left:8px}
+.hint{color:var(--accent);font-style:italic;font-size:15px;margin-bottom:6px;opacity:.8}
+.pt{font-size:clamp(22px,3.3vw,46px);line-height:1.4;color:#9C9CB0;padding:2px 0 2px 12px;border-left:4px solid transparent;margin-bottom:10px;transition:color .4s,border-color .4s}
+.pt.done{color:#7C7C94}
+.pt.cur{color:var(--text);border-color:var(--accent)}
+.pt.read{color:var(--warn)}.pt.read.done{color:#7A6A3E}.pt.read.cur{border-color:var(--warn)}
+#clock{position:fixed;top:6px;right:12px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);opacity:.7;pointer-events:none}
+#clock b{font-weight:600}
+#msg{z-index:5;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);max-width:90vw;font-size:14px;color:var(--warn);background:rgba(11,11,16,.85);padding:4px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .3s}
+#msg.on{opacity:1}
+#pause{position:fixed;top:0;left:0;width:48px;height:44px;border:0;background:none;color:var(--muted);opacity:.5;font-size:16px;cursor:pointer}
+#start{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;cursor:pointer}
+#start b{font-size:clamp(26px,5vw,48px)}
+#start span{color:var(--muted);font-size:16px;max-width:36em}
+#skip{position:absolute;right:12px;bottom:10px;font-size:14px;color:var(--muted);padding:12px}
+.late{color:var(--warn)}.over{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.pt{transition:none}}
+</style>
+</head>
+<body>
+<div id="scroll"><div id="text"></div></div>
+<div id="clock"><b id="tt">0:00</b> gesamt · <b id="st">0:00</b> / <span id="sg">0:00</span> Teil</div>
+<button id="pause" aria-label="Pause">❚❚</button>
+<div id="msg"></div>
+<div id="start" role="button" tabindex="0"><b id="startT">Tippen zum Starten</b><span id="startS">Handy quer hinstellen. Beim ersten Mal das Diktieren erlauben, danach doppelt tippen für Vollbild. Auf einen Absatz tippen springt dorthin, oben links ist Pause, doppelt tippen holt das Vollbild zurück.</span><span id="skip"></span></div>
+<script id="data" type="application/json">[{"t": "Einstieg", "h": "Spiegel hochhalten", "p": [["Stellt euch vor, es gäbe einen Spiegel, der euch zeigt, was ihr euch am meisten wünscht. Was würdet ihr darin sehen? (Pause)", ["wuensch", "spiegel"]], ["Genau so einen Spiegel gibt es in meinem Buch: «Harry Potter und der Stein der Weisen» von J. K. Rowling. Zuerst erzähle ich die Geschichte, dann etwas über die Autorin, am Schluss meine Meinung.", ["rowling", "weisen", "zuerst"]]], "s": 30}, {"t": "Bei den Dursleys", "h": "", "p": [["Harrys Eltern sterben, als er ein Baby ist. Er wächst bei seiner Tante und seinem Onkel auf, den Dursleys, und schläft dort im Schrank unter der Treppe.", ["baby", "dursley", "schrank", "treppe"]], ["Ihr eigener Sohn Dudley ist verwöhnt, bekommt zum Geburtstag Berge von Geschenken und plagt Harry, wo er kann. Und über Harrys Eltern erzählen sie eine Lüge: Sie seien bei einem Autounfall gestorben.", ["dudley", "autounfall", "luege", "plagt"]], ["Kurz vor seinem elften Geburtstag kommen Briefe aus einer Schule namens Hogwarts. Onkel Vernon lässt ihn keinen lesen und flieht mit der Familie auf eine Insel.", ["brief", "insel", "vernon", "geburtstag"]], ["Dort klopft um Mitternacht Hagrid an die Tür und sagt zu Harry: Du bist ein Zauberer. Seine Eltern hat der böse Zauberer Voldemort getötet. Harry hat als Baby überlebt, nur mit einer Narbe in Form eines Blitzes, und darum kennt ihn jeder.", ["hagrid", "mitternacht", "voldemort", "narbe", "blitz"]]], "s": 70}, {"t": "Winkelgasse und Zug", "h": "", "p": [["Hagrid geht mit ihm in die Winkelgasse, die Einkaufsstrasse der Zauberer. Harry bekommt einen Zauberstab und die Eule Hedwig. Hagrid holt bei der Bank Gringotts noch ein kleines Päckchen ab. Merkt euch das. Dann fährt Harry vom Gleis neundreiviertel mit dem Zug nach Hogwarts.", ["winkelgasse", "zauberstab", "hedwig", "paeckchen", "gringotts"]], ["Im Zug lernt Harry Ron Weasley kennen, den jüngsten von sechs Brüdern. Die beiden sind sofort Freunde. Hermine Granger kennt schon alle Schulbücher auswendig, und die beiden finden sie anstrengend.", ["ron", "brueder", "hermine", "auswendig"]], ["Draco Malfoy will auch Harrys Freund sein, aber Harry mag den arroganten Jungen nicht. Ab da sind sie Feinde.", ["draco", "malfoy", "arrogant", "feinde"]]], "s": 50}, {"t": "Der Sprechende Hut", "h": "Hut zeigen, Buch Seite 134 öffnen", "p": [["In Hogwarts teilt der Sprechende Hut alle Neuen in vier Häuser ein. Harry hat Angst vor Slytherin, weil Voldemort dort war. Ich lese vor, was passiert. Seite 134.", ["haeuser", "slytherin", "angst", "134"]], ["VORLESEN Seite 134: Absatz 1 bis «GRYFFINDOR!»", ["piepsig", "stuhllehne", "kraeftiger durst", "begabung", "groesse"]], ["Slytherin hätte also auch gepasst, aber der Hut hört auf Harrys Willen. Ich finde die Häuser trotzdem unfair: Man wird mit elf eingeteilt und bleibt sieben Jahre in dieser Schublade.", ["willen", "unfair", "schublade", "eingeteilt"]]], "s": 95}, {"t": "Das erste Schuljahr", "h": "", "p": [["Im Unterricht merkt Harry schnell, dass Professor Snape ihn hasst. Dafür fliegt er so gut, dass er im Quidditch-Team Sucher wird.", ["snape", "hasst", "sucher", "quidditch"]], ["Eines Nachts finden die drei in einem verbotenen Gang einen riesigen Hund mit drei Köpfen. Er heisst Fluffy und bewacht eine Falltür. An Halloween retten Harry und Ron Hermine vor einem Troll, und ab da sind die drei Freunde.", ["hund", "falltuer", "halloween", "troll"]], ["Beim ersten Quidditchspiel spielt Harrys Besen verrückt, und Hermine sieht, wie Snape ihn anstarrt und murmelt. Jetzt sind sie sicher: Snape will an das, was der Hund bewacht.", ["besen", "verrueckt", "murmelt", "anstarrt"]]], "s": 50}, {"t": "Weihnachten und der Spiegel", "h": "Spiegel zeigen, Buch Seite 233 öffnen", "p": [["An Weihnachten bekommt Harry den Tarnumhang seines Vaters. Damit schleicht er nachts herum und findet den Spiegel Nerhegeb. Rückwärts gelesen heisst das Begehren.", ["weihnacht", "tarnumhang", "nerhegeb", "begehren"]], ["Harry sieht darin seine ganze Familie. Ron sieht sich selbst als Schulsprecher mit dem Pokal. In der dritten Nacht wartet Dumbledore, der Schulleiter, auf Harry. Seite 233.", ["familie", "schulsprecher", "pokal", "dumbledore"]], ["VORLESEN Seite 233: Absatz 4 «Ja und nein» bis «glaub mir»", ["herzenswunsch", "wahnsinnig", "glaub mir", "nachhaengen", "verzueckt"]], ["Rowling sagte 1999 in einem Interview mit Amazon UK, dass sie das Kapitel später nochmals gelesen hat. Erst da merkte sie, dass sie Harry viele Gefühle über den Tod ihrer eigenen Mutter gegeben hatte. Mich erinnert der Spiegel ans Handy: Man schaut stundenlang an, was man gerne hätte, und nachher hat sich nichts geändert.", ["interview", "amazon", "handy", "stundenlang"]]], "s": 120}, {"t": "Flamel, Norbert und der Wald", "h": "", "p": [["Dann finden die drei heraus, was im Päckchen war: der Stein der Weisen von Nicolas Flamel. Mit ihm kann man unsterblich werden.", ["flamel", "unsterblich", "paeckchen"]], ["Hagrid lässt in seiner Hütte heimlich einen Drachen schlüpfen, Norbert. Harry und Hermine bringen ihn weg, werden erwischt, und zur Strafe müssen sie nachts in den Verbotenen Wald.", ["drache", "norbert", "erwischt", "strafe"]], ["Dort trinkt eine verhüllte Gestalt Einhornblut, das einen am Leben hält, auch wenn man fast tot ist. Ein Zentaur rettet Harry. Jetzt glaubt er: Voldemort ist zurück, und Snape will den Stein für ihn stehlen.", ["einhorn", "zentaur", "gestalt", "stehlen"]]], "s": 50}, {"t": "Das Finale", "h": "", "p": [["Als Dumbledore weg ist, wollen die drei den Stein selbst retten. Neville stellt sich ihnen in den Weg, damit Gryffindor nicht noch mehr Punkte verliert, und Hermine muss ihn lähmen.", ["neville", "laehm", "in den weg", "retten"]], ["Hinter der Falltür kommen sie nur zusammen weiter: Hermine besiegt die Teufelsschlinge, Harry fängt einen fliegenden Schlüssel, beim Zauberschach opfert sich Ron, und am Ende löst Hermine ein Rätsel mit Flaschen.", ["teufelsschlinge", "schluessel", "schach", "opfert"]], ["Am Schluss steht Harry allein vor dem Spiegel, und dort wartet nicht Snape, sondern Professor Quirrell. Unter seinem Turban, auf dem Hinterkopf, hat er Voldemorts Gesicht.", ["quirrell", "quirel", "quirrel", "turban", "hinterkopf", "gesicht"]], ["Den Stein bekommt nur, wer ihn finden, aber nicht benutzen will. Darum landet er in Harrys Tasche. Quirrell kann Harry nicht anfassen, ohne sich zu verbrennen, und Harry wird ohnmächtig.", ["benutzen", "tasche", "verbrenn", "ohnmaechtig"]]], "s": 65}, {"t": "Das Ende", "h": "", "p": [["Im Krankenflügel erklärt Dumbledore: Harrys Mutter ist für ihn gestorben, und diese Liebe schützt ihn. Der Stein wird zerstört.", ["krankenfluegel", "liebe", "zerstoert"]], ["Beim Abschlussfest gibt Dumbledore noch Punkte für die drei und zehn für Neville, weil es Mut braucht, sich seinen Freunden in den Weg zu stellen. Damit gewinnt Gryffindor den Hauspokal, und Harry fährt für den Sommer zurück zu den Dursleys.", ["abschlussfest", "zehn", "mut", "hauspokal"]]], "s": 35}, {"t": "Die Autorin", "h": "Foto zeigen", "p": [["Jetzt zur Autorin. Joanne K. Rowling wurde 1965 bei Bristol geboren. Laut ihrer Website hatte sie die Idee zu Harry Potter 1990 in einem verspäteten Zug.", ["autorin", "1965", "bristol", "idee", "zug"]], ["Im gleichen Jahr starb ihre Mutter. Rowling hatte ihr nie von Harry Potter erzählt. Laut der Nachrichtenagentur AP verliert Harry deshalb seine Eltern. Vorne im Buch steht auch eine Widmung an Anne, ihre Mutter.", ["mutter", "nachrichtenagentur", "widmung", "anne"]], ["Rowling schrieb weiter als alleinerziehende Mutter mit Sozialhilfe in Edinburgh. 1997 erschien das Buch beim Verlag Bloomsbury, zuerst mit nur 500 gebundenen Exemplaren. Heute hat sich die Reihe über 600 Millionen Mal verkauft.", ["sozialhilfe", "edinburgh", "1997", "millionen", "500"]], ["Geschrieben wurde es in den 90ern: eine alte englische Internatsgeschichte, nur mit Zauberei. Und es gibt kein Internet. Den Namen Flamel suchen die drei wochenlang in der Bibliothek, heute würde man ihn googeln.", ["internat", "internet", "google", "bibliothek"]]], "s": 70}, {"t": "Meinung und Schluss", "h": "Satz auf dem Plakat zeigen, am Ende Spiegel hoch", "p": [["Ich habe das Buch gewählt, weil ich die Geschichte aus den Filmen kenne und mag. Sie ist spannend, manchmal aber zu detailliert.", ["film", "gewaehlt", "spannend", "detailliert"]], ["Mir ist aufgefallen, dass Harry dreimal richtig entscheidet: beim Hut, beim Spiegel und beim Stein. Darum ist meine Kernaussage: Du entscheidest selbst, wer du wirst. Harry hatte zehn schlimme Jahre bei den Dursleys und wird trotzdem kein schlechter Mensch.", ["dreimal", "kernaussage", "entscheidest", "wer du wirst"]], ["Also: Was würdet ihr im Spiegel sehen? Und könntet ihr weggehen? Danke fürs Zuhören.", ["weggehen", "danke", "zuhoeren"]]], "s": 40}]</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const norm = s => ' ' + s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim() + ' ';
+const fmt = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STOP = new Set('aber alle allem auch dann darin dass dein deine denn diese dieser dort durch eine einem einen einer eines euch etwas fuer ganz gibt habe haben hatte hatten heute ihre ihrem ihren ihrer immer jetzt kann kein keine man mehr mich mit nach nicht noch nur oder schon sein seine seinem seinen seiner sich sind sondern ueber und unter viele vom von vor wenn werden wird wurde wurden zum zur zwei drei also genau ihm ihn ihr wie was wer will harry harrys sieht dafuer beim ersten merkt stein drei sagt macht'.split(' '));
+const stems = t => norm(t).trim().split(' ').filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0,6));
+
+const S = JSON.parse($('data').textContent);
+const P = [];
+let pos = 0, running = false, total = 0, secTime = [], last = 0, words = [], interim = '', scrollY = 0;
+let dict = null, listening = false, wake = null;
+
+let html = '';
+S.forEach((s, si) => {
+  html += `<h2>${si+1}. ${esc(s.t)}<span>${fmt(s.s)}</span></h2>` + (s.h ? `<div class="hint">${esc(s.h)}</div>` : '');
+  s.p.forEach(([t,k]) => {
+    const i = P.length, read = t.startsWith('VORLESEN');
+    P.push({t, k, s: si, read, done: false});
+    html += `<div class="pt${read ? ' read' : ''}" id="p${i}" data-i="${i}">${esc(t)}</div>`;
+  });
+});
+$('text').innerHTML = html;
+S.forEach((s, si) => {
+  const own = P.filter(p => p.s === si), count = {};
+  own.forEach(p => new Set(stems(p.t)).forEach(w => count[w] = (count[w] || 0) + 1));
+  own.forEach(p => { p.w = [...new Set(stems(p.t))].filter(w => count[w] === 1); p.tail = stems(p.t).filter(w => p.w.includes(w)).slice(-3); });
+});
+
+const hit = (text, keys) => keys.filter(k => text.includes(' ' + norm(k).trim())).length;
+function said(p, text, heard){
+  if(p.read || !p.w.length) return hit(text, p.k) >= 1;
+  const cov = p.w.filter(w => heard.has(w)).length / p.w.length;
+  return (cov >= .6 && p.tail.some(w => heard.has(w))) || cov >= .85;
+}
+function check(){
+  const recent = words.slice(-45).join(' ') + ' ' + interim;
+  const text = norm(recent), heard = new Set(stems(recent));
+  for(let i = Math.min(P.length-1, pos+2); i >= pos; i--){
+    if(said(P[i], text, heard)){ setPos(i+1); break; }
+  }
+  draw();
+}
+function setPos(i){
+  i = Math.max(0, Math.min(P.length, i));
+  P.forEach((p, n) => p.done = n < i);
+  if(i > pos) words = words.slice(-2);
+  pos = i;
+}
+const curSec = () => P[Math.min(pos, P.length-1)].s;
+
+function draw(){
+  P.forEach((p, i) => { const el = $('p'+i); el.classList.toggle('done', p.done); el.classList.toggle('cur', i === pos); });
+  const s = S[curSec()], t = secTime[curSec()] || 0;
+  $('st').textContent = fmt(t);
+  $('st').className = t > s.s*1.25 ? 'over' : t > s.s ? 'late' : '';
+  $('sg').textContent = fmt(s.s);
+  $('tt').textContent = fmt(total);
+  $('tt').className = total > 900 ? 'over' : total > 780 ? 'late' : '';
+  $('pause').textContent = running ? '❚❚' : '▶';
+}
+
+function tick(now){
+  const dt = last ? Math.min(1, (now - last)/1000) : 0;
+  last = now;
+  if(running){ total += dt; const si = curSec(); secTime[si] = (secTime[si] || 0) + dt; }
+  const el = $('p' + Math.min(pos, P.length-1)), box = $('scroll');
+  const target = el.offsetTop - box.clientHeight * .3;
+  scrollY += (target - scrollY) * Math.min(1, dt * 1.5);
+  box.scrollTop = scrollY;
+  draw();
+  requestAnimationFrame(tick);
+}
+
+let msgT = 0;
+function say(m){ $('msg').textContent = m; $('msg').classList.toggle('on', !!m); clearTimeout(msgT); if(m) msgT = setTimeout(() => $('msg').classList.remove('on'), 6000); }
+function listen(){
+  if(!dict){ say('Diktieren ist hier nicht verfügbar. Link in Chrome öffnen, oder auf die Absätze tippen.'); return; }
+  dict.start({language: 'de'}).catch(e => {
+    if(e.code === 'not_granted') say('Diktieren ist für diese Seite blockiert. Erlauben im Menü Berechtigungen, oder auf die Absätze tippen.');
+    else if(e.code === 'unavailable') say('Diktieren auf Deutsch ist hier nicht verfügbar. Auf die Absätze tippen.');
+    else if(e.code !== 'stopped') say('Diktieren hat nicht geklappt (' + e.code + '). Oben links zweimal tippen.');
+  });
+}
+async function keepAwake(){ try{ wake = await navigator.wakeLock.request('screen'); }catch(e){ wake = null; } }
+
+function full(){
+  if(document.fullscreenElement || document.webkitFullscreenElement) return;
+  const d = document.documentElement;
+  const req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if(!req){ say('Vollbild geht in diesem Browser nicht.'); return; }
+  try{
+    const r = req.call(d, {navigationUI: 'hide'});
+    if(r && r.then) r.then(() => { try{ screen.orientation.lock('landscape').catch(() => {}); }catch(e){} })
+      .catch(e => say('Vollbild wurde blockiert (' + (e && e.name || 'Fehler') + '). Doppelt tippen versucht es nochmals.'));
+  }catch(e){ say('Vollbild wurde blockiert. Doppelt tippen versucht es nochmals.'); }
+}
+function toggle(){
+  running = !running;
+  if(running){ say(''); listen(); keepAwake(); }
+  else { if(dict) dict.stop().catch(() => {}); if(wake) wake.release().catch(() => {}); }
+  draw();
+}
+
+// one tap can open only one of fullscreen and dictation, and the dictation prompt drops fullscreen:
+// so first a tap starts dictation, then a double tap goes fullscreen
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia('(display-mode: fullscreen)').matches;
+function startText(){
+  if(isFull() && running){ $('start').style.display = 'none'; return; }
+  if(running){ $('startT').textContent = 'Doppelt tippen für Vollbild'; $('startS').textContent = 'Das Diktieren läuft schon. Unten rechts: ohne Vollbild weiter.'; $('skip').textContent = 'ohne Vollbild weiter'; }
+}
+document.addEventListener('fullscreenchange', startText);
+document.addEventListener('webkitfullscreenchange', startText);
+$('start').addEventListener('click', e => {
+  if(!running){ toggle(); startText(); return; }
+  if(e.target.closest('#skip')) $('start').style.display = 'none';
+});
+$('pause').addEventListener('click', e => { e.stopPropagation(); toggle(); });
+document.addEventListener('dblclick', () => full());
+$('text').addEventListener('click', e => { const el = e.target.closest('[data-i]'); if(el){ setPos(+el.dataset.i); words = []; draw(); } });
+document.addEventListener('keydown', e => {
+  if(e.code === 'Space'){ e.preventDefault(); toggle(); }
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); setPos(pos+1); draw(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); setPos(pos-1); words = []; draw(); }
+});
+document.addEventListener('visibilitychange', () => { if(!document.hidden && running){ keepAwake(); if(dict && !listening) dict.start(); } });
+
+draw();
+requestAnimationFrame(tick);
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SR){
+  let rec = null;
+  dict = {
+    start(){
+      if(rec) return Promise.resolve();
+      rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = e => {
+        interim = '';
+        for(let i = e.resultIndex; i < e.results.length; i++){
+          const r = e.results[i];
+          if(r.isFinal) words.push(...r[0].transcript.trim().split(/\s+/)); else interim += ' ' + r[0].transcript;
+        }
+        check();
+      };
+      rec.onstart = () => { listening = true; draw(); };
+      rec.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){ say('Mikrofon blockiert. In Chrome erlauben und neu laden.'); running = false; } };
+      // Chrome ends recognition after silence: start it again while running
+      rec.onend = () => { rec = null; listening = false; if(running) setTimeout(() => running && dict.start(), 200); draw(); };
+      try{ rec.start(); }catch(e){}
+      return Promise.resolve();
+    },
+    stop(){ if(rec){ const r = rec; rec = null; r.stop(); } listening = false; return Promise.resolve(); }
+  };
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
